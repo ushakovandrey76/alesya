@@ -1809,7 +1809,9 @@ function setHover(it) {
 }
 function pick(e) {
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects([...INTERACT.map(i => i.root), floor, balFloor], true).find(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; }); if (!hit) return null;
+  const hits = ray.intersectObjects([...INTERACT.map(i => i.root), floor, balFloor], true).filter(h => { for (let o = h.object; o; o = o.parent) if (!o.visible) return false; return true; });
+  let hit = hits[0]; if (!hit) return null;
+  if (CANDLE.obj) { const hc = hits.find(h => { for (let o = h.object; o; o = o.parent) if (o === CANDLE.obj) return true; return false; }), fh = hits.find(h => h.object === floor || h.object === balFloor); if (hc && (!fh || hc.distance < fh.distance)) hit = hc; }   // the candle is small: other things (blinds, chair) must not steal its click
   let o = hit.object; const it = INTERACT.find(i => { let p = o; while (p) { if (p === i.root) return true; p = p.parent; } return false; });
   return { it, hit };
 }
