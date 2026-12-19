@@ -2211,7 +2211,7 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
   let isReady = false;
   const bar = $('loadBar'), barI = bar.firstChild; bar.classList.add('show');   // a real progress bar while every model and texture comes in
   const barT = setInterval(() => { const p = isReady ? 1 : Math.min(0.95, (LOAD.p || 0) * 0.95); barI.style.width = (p * 100) + '%'; }, 200);
-  const prewarm = async () => {   // before the game appears: compile every shader, upload every texture, draw ~50 frames behind the black screen, so the first seconds are smooth
+  const prewarm = async () => { INTRO.warm = true;   // before the game appears: compile every shader, upload every texture, draw ~50 frames behind the black screen, so the first seconds are smooth
     try { renderer.compile(scene, camera); } catch (e) {}
     try { scene.traverse(o => { if (o.isMesh && o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'].forEach(k => m[k] && renderer.initTexture && renderer.initTexture(m[k]))); }); } catch (e) {}
     await new Promise(r => { let n = 0; const f = () => { if (++n >= 30) r(); else requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(r, 5000); });   // 30 frames, but never longer than 5 s
@@ -2385,7 +2385,7 @@ function tick() {
   // fadeBetween();   // off: no see-through walls/furniture, near walls are cut down instead
   monFrame(dt);   // the first-person view at the monitor (overrides the camera while it is open)
   if (renderer.shadowMap.enabled) { renderer.shadowMap.autoUpdate = false; if ((AD.n++ & 1) === 0) renderer.shadowMap.needsUpdate = true; }   // the shadow is redrawn every other frame: half the shadow cost, not visible
-  renderer.render(scene, camera);
+  if (!INTRO.on || INTRO.warm) renderer.render(scene, camera);   /* behind the opening screens nothing is drawn: all the power goes to their animation and to loading */
   { const now = performance.now(), d = now - AD.t; AD.t = now;   // adaptive sharpness: if the machine cannot keep ~40 fps, the picture gets a little softer instead of lagging
     if (d < 250 && AD.n > 240 && !INTRO.on && !MON.on) { AD.ema = AD.ema * 0.95 + d * 0.05; if (AD.ema > 26 && now - AD.last > 2500 && AD.pr > AD.min) { AD.pr = Math.max(AD.min, AD.pr * 0.85); AD.last = now; renderer.setPixelRatio(AD.pr); renderer.setSize(innerWidth, innerHeight); } } }
   requestAnimationFrame(tick);
