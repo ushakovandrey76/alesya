@@ -2220,7 +2220,7 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
   const bar = $('loadBar'), barI = bar.firstChild; bar.classList.add('show'); bar.classList.remove('ind');   // a real progress bar while every model and texture comes in
   const barT = setInterval(() => { const p = isReady ? 1 : Math.min(0.95, (LOAD.p || 0) * 0.95); barI.style.width = (p * 100) + '%'; }, 200);
   const prewarm = async () => { INTRO.warm = true;   // before the game appears: compile every shader, upload every texture, draw ~50 frames behind the black screen, so the first seconds are smooth
-    try { renderer.compile(scene, camera); } catch (e) {}
+    try { await Promise.race([renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera)), sleep(8000)]); } catch (e) { console.warn('compile', e); }   // does not freeze the page while shaders are built
     try { scene.traverse(o => { if (o.isMesh && o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'].forEach(k => m[k] && renderer.initTexture && renderer.initTexture(m[k]))); }); } catch (e) {}
     await new Promise(r => { let n = 0; const f = () => { if (++n >= 30) r(); else requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(r, 5000); });   // 30 frames, but never longer than 5 s
   };
