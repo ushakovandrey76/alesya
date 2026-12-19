@@ -2150,13 +2150,13 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
   $('toySvg').innerHTML = `<defs><linearGradient id="toySea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#63c6d8"/><stop offset="1" stop-color="#2a8cae"/></linearGradient></defs><rect width="1000" height="500" fill="url(#toySea)"/>${waves}<g stroke="rgba(255,255,255,.16)" stroke-dasharray="3 6">${grid}</g>${shadows}${lands}${peaks.join('')}${trees}${city}${boats}${clouds}${compass}`;
   const sparks = $('toySparks'); for (let i = 0; i < 10; i++) { const s = document.createElement('span'), a = i / 10 * Math.PI * 2; s.className = 'spark'; s.style.setProperty('--dx', Math.cos(a) * 5 + 'vh'); s.style.setProperty('--dy', Math.sin(a) * 5 + 'vh'); sparks.appendChild(s); }
   };
-  if (!INTRO.on) {   // monitor.html: the same map is used by the finale after the last message
-    window.__finaleMap = async () => { mapSetup(); el.style.display = ''; map.classList.add('show'); $('toyPlane').classList.add('fly'); await sleep(1800); $('toyPin').classList.add('drop'); await sleep(1000);
-      document.querySelectorAll('.spark').forEach(x => x.classList.add('go')); $('toyRing').classList.add('on'); document.querySelector('#toyPin .lbl').classList.add('on'); $('toyRibbon').classList.add('on'); await sleep(900);
-      $('toyMap').classList.add('zoom'); await sleep(1800); $('cityG').classList.add('on'); await sleep(1500); $('toyBalloon').classList.add('fly'); await sleep(9500);
-      map.style.transition = 'opacity 5s ease-in-out'; map.classList.remove('show'); };   // the balloon is gone: the screen fades out slowly
-    return;
-  }
+  window.__finaleMap = async () => {   // the finale after the last message: the same toy map (works with or without the opening screens)
+    ['toyPlane', 'toyPin', 'toyRing', 'toyMap', 'toyBalloon'].forEach(k => $(k).classList.remove('fly', 'drop', 'on', 'zoom')); document.querySelector('#toyPin .lbl').classList.remove('on'); $('toyRibbon').classList.remove('on'); $('toySparks').innerHTML = '';
+    map.style.transition = ''; map.classList.remove('show'); mapSetup(); void map.offsetWidth; el.style.display = ''; el.classList.remove('gone'); el.style.opacity = '1'; map.classList.add('show'); $('toyPlane').classList.add('fly'); await sleep(1800); $('toyPin').classList.add('drop'); await sleep(1000);
+    document.querySelectorAll('.spark').forEach(x => x.classList.add('go')); $('toyRing').classList.add('on'); document.querySelector('#toyPin .lbl').classList.add('on'); $('toyRibbon').classList.add('on'); await sleep(900);
+    $('toyMap').classList.add('zoom'); await sleep(1800); $('cityG').classList.add('on'); await sleep(1500); $('toyBalloon').classList.add('fly'); await sleep(9500);
+    map.style.transition = 'opacity 5s ease-in-out'; map.classList.remove('show'); };   // the balloon is gone: the screen fades out slowly
+  if (!INTRO.on) return;
   mapSetup();
   // --- every model, texture and the character are in ---
   let isReady = false;
@@ -2184,7 +2184,7 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
   map.classList.remove('show'); await sleep(2000);                                   // darkens again for 2 s
   if (!isReady) load.classList.add('show');
   await Promise.race([ready, sleep(60000)]); load.classList.remove('show');
-  INTRO.on = false; SFX.song('room'); el.classList.add('gone'); setTimeout(() => el.remove(), 2200);   // the game fades in
+  INTRO.on = false; SFX.song('room'); el.classList.add('gone'); setTimeout(() => { el.style.display = 'none'; }, 2200);   // the game fades in
 })();
 function tick() {
   if (!camBlockers) {   // the camera only bumps into the shell of the flat: walls, ceiling, floor; furniture fades instead
