@@ -1625,6 +1625,7 @@ const Q = { step: QUEST_OFF ? 9 : 0, sub: 0,
     x = Math.min(Math.max(x, bw / 2 + 12), innerWidth - bw / 2 - 12); y = Math.max(bh + 50, y); thoughtEl.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; },
   frame() {                          // 30 s of wandering without a click: the first thought comes by itself; the balcony door blinks until she goes out
     this.place(); const now = performance.now(); if (INTRO.on || MON.on) this.last = now;
+    if (this.step === 2 && window.__cro && !window.__cro.visible && mode !== 'act' && mode !== 'toAct') this.done(2);   // the croissant is already eaten: the quest must not ask for it again
     if (this.step === 4 && mode === 'seated') {   // the sofa scene: sat down -> "is this a rest?"; lay down -> up again at once with another thought
       if (this.sub === 1 && spot === SPOTS.sofa && !this.t1) { this.t1 = true; this.pulse = true; think('Ну разве это отдых?'); this.last = now; }
       if (this.sub === 2 && spot === SPOTS.lie) { this.t2 = this.t2 || now; if (now - this.t2 > 1800) { this.t2 = 0; this.sub = 3; think('Нет! Да кто же отдыхает в такое время?', 5000); this.done(4); } } }   // thoughts only: she stays lying until the player clicks
@@ -1676,7 +1677,7 @@ window.__quest = Q;const ACTS = {
     play('idle'); mode = 'free';
   }),
   croissant: () => run(async () => {   // the croissant on the counter board: EAT x3, then it is gone
-    const id = await begin(); const c = window.__cro; if (!c || !c.visible) { mode = 'free'; return; }
+    const id = await begin(); const c = window.__cro; if (!c || !c.visible) { mode = 'free'; Q.done(2); return; }
     const p = c.getWorldPosition(new THREE.Vector3());
     await step(id, walkTo(p.x - 0.62, p.z)); await step(id, turnTo(Math.PI / 2));
     clipAct('open_door'); await step(id, wait(600));
