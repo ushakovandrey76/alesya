@@ -1,0 +1,38 @@
+﻿Poly Haven (https://polyhaven.com), CC0 1.0 - public domain, no attribution required. Downloaded 2026-12-17 via api.polyhaven.com, every file checked against the MD5 the API publishes.
+
+Models (assets/ph):
+- anthurium_botany_01  https://polyhaven.com/a/anthurium_botany_01
+- bananas  https://polyhaven.com/a/bananas
+- calathea_orbifolia_01  https://polyhaven.com/a/calathea_orbifolia_01
+- ceramic_vase_01  https://polyhaven.com/a/ceramic_vase_01
+- ceramic_vase_03  https://polyhaven.com/a/ceramic_vase_03
+- classic_laptop  https://polyhaven.com/a/classic_laptop
+- croissant  https://polyhaven.com/a/croissant
+- desk_lamp_arm_01  https://polyhaven.com/a/desk_lamp_arm_01
+- food_apple_01  https://polyhaven.com/a/food_apple_01
+- food_kiwi_01  https://polyhaven.com/a/food_kiwi_01
+- food_lime_01  https://polyhaven.com/a/food_lime_01
+- food_pears_asian_01  https://polyhaven.com/a/food_pears_asian_01
+- food_pomegranate_01  https://polyhaven.com/a/food_pomegranate_01
+- lemon  https://polyhaven.com/a/lemon
+- pachira_aquatica_01  https://polyhaven.com/a/pachira_aquatica_01
+- potted_plant_01  https://polyhaven.com/a/potted_plant_01
+- potted_plant_02  https://polyhaven.com/a/potted_plant_02
+- potted_plant_04  https://polyhaven.com/a/potted_plant_04
+- strawberry_chocolate_cake  https://polyhaven.com/a/strawberry_chocolate_cake
+- tea_set_01  https://polyhaven.com/a/tea_set_01
+- throw_pillows_01  https://polyhaven.com/a/throw_pillows_01
+- wine_bottles_01  https://polyhaven.com/a/wine_bottles_01
+- wooden_bowl_01  https://polyhaven.com/a/wooden_bowl_01
+- wooden_cutting_board  https://polyhaven.com/a/wooden_cutting_board
+
+Textures (assets/tex):
+- beige_wall_001  https://polyhaven.com/a/beige_wall_001
+- laminate_floor_02  https://polyhaven.com/a/laminate_floor_02
+- long_white_tiles  https://polyhaven.com/a/long_white_tiles
+- oak_veneer_01  https://polyhaven.com/a/oak_veneer_01
+- patio_tiles  https://polyhaven.com/a/patio_tiles
+- rough_linen  https://polyhaven.com/a/rough_linen
+
+Kenney Furniture Kit (https://kenney.nl/assets/furniture-kit), CC0 1.0 - see assets/kenney/License.txt. Downloaded by the owner; zip SHA-256 E67652D0932CEE41683F74711C03D3E192A2AF9979EF8E6B237711F5482D46B0.
+
