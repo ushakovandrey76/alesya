@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Алеся 37"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Алеся 37</title>
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#1d1b19;font-family:system-ui,sans-serif}
@@ -177,6 +178,27 @@ import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUnifo
 const LOAD = { busy: true }; THREE.DefaultLoadingManager.onStart = () => LOAD.busy = true; THREE.DefaultLoadingManager.onLoad = () => LOAD.busy = false; THREE.DefaultLoadingManager.onProgress = (u, l, t) => { LOAD.p = t ? l / t : 0; };   // intro waits for every model and texture
 // phones and tablets get a light mode (no shadows, no antialiasing, pixel ratio 1); ?lite=1 / ?lite=0 forces it on / off
 const LITE = new URLSearchParams(location.search).has('lite') ? new URLSearchParams(location.search).get('lite') === '1' : (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
+// ---------- phone: ask to turn the phone sideways (the game waits), full-screen button ----------
+const TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+window.__portrait = () => TOUCH && innerHeight > innerWidth;
+if (TOUCH) {
+  const st = document.createElement('style');
+  st.textContent = '#rot{position:fixed;inset:0;z-index:9000;background:#14100c;color:#f3e9d2;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;font:600 20px Georgia,serif;text-align:center;padding:0 10vw}#rot.on{display:flex}#rot svg{width:90px;height:90px;animation:rotph 2.4s ease-in-out infinite}@keyframes rotph{0%,15%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}#fsb{position:fixed;top:8px;right:8px;z-index:9100;width:44px;height:44px;border-radius:12px;border:1px solid #fff5;background:#0007;color:#fff;font:26px/40px sans-serif;text-align:center;display:none}#fsb.on{display:block}#fsh{position:fixed;left:6vw;right:6vw;bottom:14vh;z-index:9200;background:#fffdf7;color:#2e2630;border-radius:18px;padding:16px 20px;font:600 16px/1.35 Georgia,serif;text-align:center;display:none}#fsh.on{display:block}';
+  document.head.appendChild(st);
+  const rot = document.createElement('div'); rot.id = 'rot';
+  rot.innerHTML = '<svg viewBox="0 0 64 64" fill="none" stroke="#f3e9d2" stroke-width="3" stroke-linecap="round"><rect x="20" y="6" width="24" height="52" rx="5"/><path d="M29 52h6"/></svg><div>Поверните телефон горизонтально,<br>чтобы начать игру</div>';
+  document.body.appendChild(rot);
+  const fsb = document.createElement('button'); fsb.id = 'fsb'; fsb.textContent = '⛶'; fsb.setAttribute('aria-label', 'Полный экран'); document.body.appendChild(fsb);
+  const fsh = document.createElement('div'); fsh.id = 'fsh'; fsh.innerHTML = 'На iPhone полноэкранный режим включается так: нажмите «Поделиться» (квадрат со стрелкой) → «На экран “Домой”», и запускайте игру с иконки. Тогда вкладок не будет.'; document.body.appendChild(fsh);
+  const de = document.documentElement, standalone = () => navigator.standalone || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches;
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const upd = () => { rot.classList.toggle('on', innerHeight > innerWidth); fsb.classList.toggle('on', innerHeight <= innerWidth && !isFull() && !standalone()); if (innerHeight > innerWidth) fsh.classList.remove('on'); };
+  addEventListener('resize', upd); addEventListener('orientationchange', upd); document.addEventListener('fullscreenchange', upd); document.addEventListener('webkitfullscreenchange', upd); upd();
+  fsb.addEventListener('click', async e => { e.stopPropagation(); const f = de.requestFullscreen || de.webkitRequestFullscreen;
+    if (f) { try { await f.call(de); try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (x) {} return; } catch (x) {} }
+    fsh.classList.add('on'); setTimeout(() => fsh.classList.remove('on'), 9000); });
+  fsb.addEventListener('pointerdown', e => e.stopPropagation()); fsb.addEventListener('touchend', e => e.stopPropagation());
+}
 const renderer = new THREE.WebGLRenderer({ antialias: !LITE, preserveDrawingBuffer: !LITE, powerPreference: 'high-performance' });
 renderer.setPixelRatio(LITE ? 1 : Math.min(devicePixelRatio, 2)); window.__renderer = renderer;
 renderer.setSize(innerWidth, innerHeight);
@@ -2190,7 +2212,7 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
   await sleep(500);
   if (!SFX.ready()) {                                   // the browser keeps sound off until a click: one tap, and the music starts together with the calendar
     $('introStart').classList.add('show');
-    await new Promise(r => { const go = () => { ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => removeEventListener(ev, go)); r(); }; ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, go)); });
+    await new Promise(r => { const go = () => { if (window.__portrait()) return; ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => removeEventListener(ev, go)); r(); }; ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, go)); });
     $('introStart').classList.remove('show'); await sleep(700);
   }
   bar.classList.remove('show'); SFX.song('birthday'); cal.classList.add('show'); await sleep(1500);
