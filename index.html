@@ -169,14 +169,10 @@
   <div id="introStart">Нажми, чтобы начать</div>
 </div>
 <script>
-// the start prompt and the loading bar are plain HTML: they appear at once, even while the heavy game code below is still being read; the first tap is remembered (and wakes the sound) so it is not lost
+// the loading bar is plain HTML: it is there at once, even while the heavy game code below is still being read
 (function () { if (/[?&]intro=0/.test(location.search)) return;
-  var g = window.__early = { clicked: false, ac: null }, s = document.getElementById('introStart'), b = document.getElementById('loadBar'), l = document.getElementById('introLoad');
-  if (s) s.classList.add('show'); if (b) b.classList.add('show', 'ind');
-  var go = function () { if (innerHeight > innerWidth && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window)) return; if (g.clicked) return; g.clicked = true;
-    try { var A = window.AudioContext || window.webkitAudioContext; if (A) { g.ac = new A(); g.ac.resume(); } } catch (e) {}
-    if (s) s.classList.remove('show'); if (l) l.classList.add('show'); };
-  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (ev) { addEventListener(ev, go, { passive: true }); });
+  var b = document.getElementById('loadBar'), l = document.getElementById('introLoad');
+  if (b) b.classList.add('show', 'ind'); if (l) l.classList.add('show');
 })();
 </script>
 <script type="module">
@@ -2233,8 +2229,10 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
     let since = 0; for (;;) { const ok = !LOAD.busy && window.__model && window.__M && CANDLE.obj; if (ok) { since = since || performance.now(); if (performance.now() - since > 900) break; } else since = 0; await sleep(100); }
     isReady = true;
   })();
+  // --- loading first: only the bar; when everything is in, the bar goes and "Нажми, чтобы начать" appears ---
+  await Promise.race([ready, sleep(60000)]); barI.style.width = '100%'; await prewarm(); INTRO.warm = false; load.classList.remove('show'); clearInterval(barT); bar.classList.remove('show');
   // --- the show ---
-  await sleep(500);
+  await sleep(700);
   if (!SFX.ready() && !(window.__early && window.__early.clicked)) {                                   // the browser keeps sound off until a click: one tap, and the music starts together with the calendar
     $('introStart').classList.add('show');
     await new Promise(r => { const go = () => { if (window.__portrait()) return; ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => removeEventListener(ev, go)); r(); }; ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, go)); });
@@ -2250,8 +2248,6 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
   $('toyMap').classList.add('zoom'); await sleep(1800); $('cityG') && document.getElementById('cityG').classList.add('on'); await sleep(2400);
   await Promise.race([SFX.songEnd(), sleep(9000)]);                                  // the map stays until the birthday motif ends, then it goes dark, loading, the room
   map.classList.remove('show'); await sleep(2000);                                   // darkens again for 2 s
-  if (!isReady) load.classList.add('show');
-  await Promise.race([ready, sleep(60000)]); load.classList.add('show'); bar.classList.add('show'); barI.style.width = '100%'; await prewarm(); load.classList.remove('show'); clearInterval(barT); bar.classList.remove('show');
   INTRO.on = false; SFX.song('room'); el.classList.add('gone'); setTimeout(() => { el.style.display = 'none'; }, 2200);   // the game fades in
 })();
 const AD = { n: 0, t: performance.now(), ema: 16, last: 0, pr: renderer.getPixelRatio(), min: LITE ? 0.7 : 0.8 };
