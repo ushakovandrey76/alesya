@@ -1602,6 +1602,7 @@ const SFX = (() => {
     flame() { at(0, t => noise(t, 0.6, { type: 'bandpass', f: 600, f2: 1300, q: 0.7, g: 0.14, a: 0.15 })); },
     puff() { at(0, t => { noise(t, 0.45, { f: 1500, f2: 250, g: 0.22, a: 0.04 }); noise(t + 0.1, 0.3, { type: 'bandpass', f: 3500, q: 1, g: 0.03 }); }); },
     blinds(d) { at(0, t => { for (let x = 0; x < d; x += R(0.03, 0.06)) noise(t + x, 0.025, { type: 'highpass', f: R(2500, 4500), g: R(0.05, 0.11) }); noise(t, d, { type: 'bandpass', f: 1800, q: 0.8, g: 0.04, a: 0.2 }); }); },
+    click() { at(0, t => { tone(t, 0.05, 1500, { f2: 900, g: 0.09 }); noise(t, 0.02, { type: 'highpass', f: 3500, g: 0.12 }); tone(t + 0.03, 0.06, 620, { f2: 480, g: 0.06 }); }); },   // monitor mouse click
     pop() { at(0, t => { tone(t, 0.16, 520, { f2: 880, g: 0.07 }); tone(t + 0.1, 0.2, 780, { f2: 1050, g: 0.05 }); }); },
     fxConf() { at(0, t => { for (let k = 0; k < 2; k++) { tone(t + k * 0.55, 0.45, 380, { f2: 980, g: 0.09, type: 'sawtooth' }); noise(t + k * 0.55 + 0.35, 0.3, { type: 'highpass', f: 3500, g: 0.25 }); } for (let k = 0; k < 18; k++) noise(t + 0.15 + k * 0.17, 0.18, { type: 'bandpass', f: 1500 + Math.random() * 2500, q: 0.7, g: 0.3, a: 0.005 }); [392, 523, 659, 784].forEach((f, i) => tone(t + 2.6 + i * 0.1, 0.9, f, { g: 0.07, type: 'triangle' })); }); },
     fxHearts() { at(0, t => { for (let r = 0; r < 3; r++) [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { tone(t + r * 1.0 + i * 0.11, 0.7, f, { g: 0.07, type: 'triangle' }); tone(t + r * 1.0 + i * 0.11, 0.9, f * 2, { g: 0.025 }); }); [262, 330, 392].forEach(f => tone(t, 3.6, f, { g: 0.04, a: 0.4 })); for (let k = 0; k < 10; k++) tone(t + 0.4 + k * 0.33, 0.12, 2400 + Math.random() * 2200, { g: 0.03 }); }); },
@@ -2146,7 +2147,7 @@ function monHit(e) {                      // is the pointer on something clickab
   return false;
 }
 renderer.domElement.addEventListener('pointermove', e => { if (!MON.on) return; MON.hover = monHit(e); renderer.domElement.style.cursor = MON.hover ? 'pointer' : ''; });
-renderer.domElement.addEventListener('pointerup', e => { if (!MON.on || MON.busy || !monHit(e)) return; if (MON.view === 'desk') MON.onMessages(); else if (MON.view === 'doll') monStartVideo(); else if (MON.view === 'video') { if (MON.ask) monAnswer(monAsk(monUV(e))); else monSkip(); } else if (MON.view === 'urgent') monOpenUrgent(); });addEventListener('keydown', e => { if (e.code === 'Escape' && MON.on) { if (MON.view !== 'desk') monBack(); else monClose(); } });
+renderer.domElement.addEventListener('pointerup', e => { if (!MON.on || MON.busy || !monHit(e)) return; SFX.click(); if (MON.view === 'desk') MON.onMessages(); else if (MON.view === 'doll') monStartVideo(); else if (MON.view === 'video') { if (MON.ask) monAnswer(monAsk(monUV(e))); else monSkip(); } else if (MON.view === 'urgent') monOpenUrgent(); });addEventListener('keydown', e => { if (e.code === 'Escape' && MON.on) { if (MON.view !== 'desk') monBack(); else monClose(); } });
 function monFrame(dt) {                   // called every frame before the render
   const atDesk = mode === 'seated' && spot === SPOTS.desk;
   if (!atDesk && !MON.on) MON.armed = true;                  // she got up: the next sitting down may open the view again
