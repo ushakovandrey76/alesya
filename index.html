@@ -1772,7 +1772,7 @@ function toggleBlinds() { blindsDown = !blindsDown; const f = blindSheets[0].sca
 
 // ---------- hover highlight + clicks ----------
 const INTERACT = [
-  { root: chair, go: () => { if (Q.step < 8) return Q.hint(); if (!(CANDLE.lit && blindsDown)) return think('Свеча должна гореть, а шторы быть закрыты…'); Q.guess(8); Q.done(8); cancelAct(); goSpot('desk'); } },
+  { root: chair, go: () => { if (Q.step < 8) return Q.hint(); if (!(CANDLE.lit && blindsDown)) return;   /* no message: she simply does not sit down yet */ Q.guess(8); Q.done(8); cancelAct(); goSpot('desk'); } },
   { root: sofa, go: () => { if (Q.step < 4) return Q.hint(); const to = mode === 'seated' && spot === SPOTS.sofa ? 'lie' : 'sofa';
     if (Q.sub === 0) Q.guess(4);
     if (Q.step === 4) { if (to === 'sofa' && Q.sub === 0) Q.sub = 1; else if (to === 'lie' && Q.sub === 1) Q.sub = 2; else if (to === 'sofa' && Q.sub === 2) { Q.sub = 3; Q.done(4); } }
