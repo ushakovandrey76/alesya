@@ -2101,12 +2101,12 @@ function monHit(e) {                      // is the pointer on something clickab
   const q = monUV(e); if (!q) return false;
   if (MON.view === 'desk') { const [x0, y0, x1, y1] = MON_CARD; return MON.idx < MON_MSG.length && q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1; }
   if (MON.view === 'video' && MON.ask) return !!monAsk(q);
-  if (MON.view === 'doll') { const [bx, by, bw, bh] = MON_BOX; return q.x > bx && q.x < bx + bw && q.y > by && q.y < by + bh; }
+  if (MON.view === 'doll' || MON.view === 'video') { const [bx, by, bw, bh] = MON_BOX; return q.x > bx && q.x < bx + bw && q.y > by && q.y < by + bh; }
   if (MON.view === 'urgent') { const [x0, y0, x1, y1] = MON_CARD; return q.x > x0 - 20 && q.x < x1 + 20 && q.y > y0 && q.y < y1; }
   return false;
 }
 renderer.domElement.addEventListener('pointermove', e => { if (!MON.on) return; MON.hover = monHit(e); renderer.domElement.style.cursor = MON.hover ? 'pointer' : ''; });
-renderer.domElement.addEventListener('pointerup', e => { if (!MON.on || MON.busy || !monHit(e)) return; if (MON.view === 'desk') MON.onMessages(); else if (MON.view === 'doll') monStartVideo(); else if (MON.view === 'video') { if (MON.ask) monAnswer(monAsk(monUV(e))); } else if (MON.view === 'urgent') monOpenUrgent(); });addEventListener('keydown', e => { if (e.code === 'Escape' && MON.on) { if (MON.view !== 'desk') monBack(); else monClose(); } });
+renderer.domElement.addEventListener('pointerup', e => { if (!MON.on || MON.busy || !monHit(e)) return; if (MON.view === 'desk') MON.onMessages(); else if (MON.view === 'doll') monStartVideo(); else if (MON.view === 'video') { if (MON.ask) monAnswer(monAsk(monUV(e))); else monSkip(); } else if (MON.view === 'urgent') monOpenUrgent(); });addEventListener('keydown', e => { if (e.code === 'Escape' && MON.on) { if (MON.view !== 'desk') monBack(); else monClose(); } });
 function monFrame(dt) {                   // called every frame before the render
   const atDesk = mode === 'seated' && spot === SPOTS.desk;
   if (!atDesk && !MON.on) MON.armed = true;                  // she got up: the next sitting down may open the view again
