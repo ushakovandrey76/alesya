@@ -201,7 +201,7 @@ if (TOUCH) {
   fsb.addEventListener('pointerdown', e => e.stopPropagation()); fsb.addEventListener('touchend', e => e.stopPropagation());
 }
 const renderer = new THREE.WebGLRenderer({ antialias: !LITE, preserveDrawingBuffer: !LITE, powerPreference: 'high-performance' });
-renderer.setPixelRatio(LITE ? 1 : Math.min(devicePixelRatio, 2)); window.__renderer = renderer;
+renderer.setPixelRatio(LITE ? 1 : Math.min(devicePixelRatio, 1.5)); window.__renderer = renderer;
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = !LITE;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -936,6 +936,12 @@ function placeholder() {
 }
 const draco = new DRACOLoader().setDecoderPath('./lib/three/examples/jsm/libs/draco/gltf/');
 const loader = new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
+{ // fewer texture pixels = less video memory and faster frames: colour maps up to 1024 (the heroine keeps 2048), the rest half of that; the phone gets less again
+  const shrink = (t, max) => { const im = t && t.image; if (!im || !im.width || Math.max(im.width, im.height) <= max) return; const k = max / Math.max(im.width, im.height), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); try { im.close && im.close(); } catch (e) {} t.image = c; t.needsUpdate = true; };
+  const _load = loader.load.bind(loader);
+  loader.load = (url, onLoad, ...rest) => _load(url, g => { try { const hero = /alesya|luka/i.test(String(url)), col = LITE ? (hero ? 1024 : 512) : (hero ? 2048 : 1024), oth = LITE ? (hero ? 512 : 256) : (hero ? 1024 : 512), seen = new Set();
+      g.scene.traverse(o => { if (!o.isMesh) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) { const t = m && m[k]; if (!t || seen.has(t)) continue; seen.add(t); shrink(t, k === 'map' || k === 'emissiveMap' ? col : oth); } }); } catch (e) { console.warn('shrink', e); } onLoad(g); }, ...rest);
+}
 // ---------- ready-made CC0 models (Poly Haven, assets/ph/*, see assets/LICENSES.txt) replace the home-made props ----------
 const PH = {};
 const phLoad = id => PH[id] = PH[id] || new Promise(r => loader.load(id.startsWith('k.') ? `assets/kenney/Models/GLTF%20format/${id.slice(2)}.glb` : `assets/ph/${id}/${id}_1k.gltf`, g => r(g.scene), undefined, e => { console.warn('asset', id, e); r(null); }));
@@ -1242,7 +1248,7 @@ const SOFA = { ready: false, on: false, ph: '', T: 0, want: '', after: null, act
     player.position.set(this.from.x + (x - this.from.x) * k, this.lift(t) * k, this.from.z + (z - this.from.z) * k);
     player.rotation.set(0, lerpAngle(this.fromRot, Math.PI / 2, k), 0);
   } };
-(async () => { const g = await loadGltf('./divanfull.glb'); if (!g) return; const clip = g.animations.find(c => c.name.startsWith('_01a28669')); if (!clip) return;
+if (false) (async () => { const g = await loadGltf('./divanfull.glb'); if (!g) return; const clip = g.animations.find(c => c.name.startsWith('_01a28669')); if (!clip) return;
   while (!(window.__M && mixer && actions.idle)) await new Promise(r => setTimeout(r, 300));
   await new Promise(r => setTimeout(r, 2500)); SOFA.build(clip); })();function goSpot(name) {
   if (!window.__M || !actions.walk) return;
@@ -2236,6 +2242,7 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
   await Promise.race([ready, sleep(60000)]); load.classList.add('show'); bar.classList.add('show'); barI.style.width = '100%'; await prewarm(); load.classList.remove('show'); clearInterval(barT); bar.classList.remove('show');
   INTRO.on = false; SFX.song('room'); el.classList.add('gone'); setTimeout(() => { el.style.display = 'none'; }, 2200);   // the game fades in
 })();
+const AD = { n: 0, t: performance.now(), ema: 16, last: 0, pr: renderer.getPixelRatio(), min: LITE ? 0.7 : 0.8 };
 function tick() {
   if (!camBlockers) {   // the camera only bumps into the shell of the flat: walls, ceiling, floor; furniture fades instead
     camBlockers = [...walls, ceil, floor];
@@ -2377,7 +2384,10 @@ function tick() {
   if (dreamOn) placeDreams();
   // fadeBetween();   // off: no see-through walls/furniture, near walls are cut down instead
   monFrame(dt);   // the first-person view at the monitor (overrides the camera while it is open)
+  if (renderer.shadowMap.enabled) { renderer.shadowMap.autoUpdate = false; if ((AD.n++ & 1) === 0) renderer.shadowMap.needsUpdate = true; }   // the shadow is redrawn every other frame: half the shadow cost, not visible
   renderer.render(scene, camera);
+  { const now = performance.now(), d = now - AD.t; AD.t = now;   // adaptive sharpness: if the machine cannot keep ~40 fps, the picture gets a little softer instead of lagging
+    if (d < 250 && AD.n > 240 && !INTRO.on && !MON.on) { AD.ema = AD.ema * 0.95 + d * 0.05; if (AD.ema > 26 && now - AD.last > 2500 && AD.pr > AD.min) { AD.pr = Math.max(AD.min, AD.pr * 0.85); AD.last = now; renderer.setPixelRatio(AD.pr); renderer.setSize(innerWidth, innerHeight); } } }
   requestAnimationFrame(tick);
 }
 window.__act = n => { if (n === 'map') openMap(); else if (n.startsWith('go:')) depart(n.slice(3)); else if (ACTS[n]) ACTS[n](); else goSpot(n); return true; };
