@@ -2106,7 +2106,7 @@ function monHit(e) {                      // is the pointer on something clickab
   return false;
 }
 renderer.domElement.addEventListener('pointermove', e => { if (!MON.on) return; MON.hover = monHit(e); renderer.domElement.style.cursor = MON.hover ? 'pointer' : ''; });
-renderer.domElement.addEventListener('pointerup', e => { if (!MON.on || MON.busy || !monHit(e)) return; if (MON.view === 'desk') MON.onMessages(); else if (MON.view === 'doll') monStartVideo(); else if (MON.view === 'video') { if (MON.ask) monAnswer(monAsk(monUV(e))); }   // a click on the video no longer skips it else if (MON.view === 'urgent') monOpenUrgent(); });addEventListener('keydown', e => { if (e.code === 'Escape' && MON.on) { if (MON.view !== 'desk') monBack(); else monClose(); } });
+renderer.domElement.addEventListener('pointerup', e => { if (!MON.on || MON.busy || !monHit(e)) return; if (MON.view === 'desk') MON.onMessages(); else if (MON.view === 'doll') monStartVideo(); else if (MON.view === 'video') { if (MON.ask) monAnswer(monAsk(monUV(e))); } else if (MON.view === 'urgent') monOpenUrgent(); });addEventListener('keydown', e => { if (e.code === 'Escape' && MON.on) { if (MON.view !== 'desk') monBack(); else monClose(); } });
 function monFrame(dt) {                   // called every frame before the render
   const atDesk = mode === 'seated' && spot === SPOTS.desk;
   if (!atDesk && !MON.on) MON.armed = true;                  // she got up: the next sitting down may open the view again
