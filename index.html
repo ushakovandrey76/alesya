@@ -1694,7 +1694,7 @@ window.__quest = Q;const ACTS = {
     await step(id, wait(1400));                          // first reach peak (t ~1.4 s): hold there two seconds while the wick catches
     if (a) a.timeScale = 0; if (!CANDLE.lit) SFX.match(); await step(id, wait(2000));
     CANDLE.lit = !CANDLE.lit; CANDLE.lit ? SFX.flame() : SFX.puff(); CANDLE.flame.visible = CANDLE.lit; if (!CANDLE.lit) CANDLE.light.intensity = 0;
-    if (a) a.timeScale = 1; play('idle'); await step(id, wait(500)); mode = 'free'; if (CANDLE.lit && Q.step === 6) { Q.done(6); Q.pulse = true; Q.hinted[7] = true; think('Надо бы опустить шторы...'); }   // only the one reach: back to idle from the peak
+    if (a) a.timeScale = 1; play('idle'); await step(id, wait(500)); mode = 'free'; if (CANDLE.lit) { const k = INTERACT.findIndex(i => i.root === CANDLE.obj); if (k >= 0) INTERACT.splice(k, 1); setHover(null); } if (CANDLE.lit && Q.step === 6) { Q.done(6); Q.pulse = true; Q.hinted[7] = true; think('Надо бы опустить шторы...'); }   // only the one reach: back to idle from the peak
   }),
   blinds: () => run(async () => {      // walk up to the balcony frame, pull the blinds down (or up) by hand: the room goes dim
     const id = await begin();
