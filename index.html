@@ -119,6 +119,7 @@
   #toyRibbon.on { opacity: 1; }
   #introLoad { position: absolute; top: auto; bottom: 5vh; left: 0; right: 0; justify-content: center; display: flex; color: #e9dcc2; font-size: min(2.4vh, 4vw); letter-spacing: .3em; font-family: Georgia, serif; }
   #loadBar { position: absolute; left: 22%; right: 22%; bottom: 10.5vh; height: 1.1vh; border-radius: 1vh; background: rgba(233, 220, 194, .18); overflow: hidden; opacity: 0; transition: opacity .6s; display: block; }
+  #loadBar.ind i { width: 35%; animation: indbar 1.3s ease-in-out infinite; } @keyframes indbar { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
   #loadBar.show { opacity: 1; } #loadBar i { display: block; height: 100%; width: 0; background: #e9dcc2; border-radius: 1vh; transition: width .35s; }
   #introLoad.show { opacity: 1; animation: pulse 1.4s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .45; } }
@@ -167,6 +168,17 @@
   <b id="loadBar"><i></i></b>
   <div id="introStart">Нажми, чтобы начать</div>
 </div>
+<script>
+// the start prompt and the loading bar are plain HTML: they appear at once, even while the heavy game code below is still being read; the first tap is remembered (and wakes the sound) so it is not lost
+(function () { if (/[?&]intro=0/.test(location.search)) return;
+  var g = window.__early = { clicked: false, ac: null }, s = document.getElementById('introStart'), b = document.getElementById('loadBar'), l = document.getElementById('introLoad');
+  if (s) s.classList.add('show'); if (b) b.classList.add('show', 'ind');
+  var go = function () { if (innerHeight > innerWidth && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window)) return; if (g.clicked) return; g.clicked = true;
+    try { var A = window.AudioContext || window.webkitAudioContext; if (A) { g.ac = new A(); g.ac.resume(); } } catch (e) {}
+    if (s) s.classList.remove('show'); if (l) l.classList.add('show'); };
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (ev) { addEventListener(ev, go, { passive: true }); });
+})();
+</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -1525,7 +1537,7 @@ const tw = (dur, key, to) => { const from = EAT[key]; return tween(dur, k => EAT
 const SFX = (() => {
   let ctx = null, master = null, nb = null, lastStep = -1;
   const init = () => { if (ctx) return ctx; const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
-    ctx = new A(); master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
+    ctx = (window.__early && window.__early.ac) || new A(); master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
     nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return ctx; };
   // iPhone: sound is only allowed from a real touch (touchend / click, not pointerdown), and the silent switch mutes Web Audio unless the page plays "media": a silent looping <audio> and audioSession 'playback' fix that
   let iosUnlocked = false;
@@ -2209,7 +2221,7 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
   mapSetup();
   // --- every model, texture and the character are in ---
   let isReady = false;
-  const bar = $('loadBar'), barI = bar.firstChild; bar.classList.add('show');   // a real progress bar while every model and texture comes in
+  const bar = $('loadBar'), barI = bar.firstChild; bar.classList.add('show'); bar.classList.remove('ind');   // a real progress bar while every model and texture comes in
   const barT = setInterval(() => { const p = isReady ? 1 : Math.min(0.95, (LOAD.p || 0) * 0.95); barI.style.width = (p * 100) + '%'; }, 200);
   const prewarm = async () => { INTRO.warm = true;   // before the game appears: compile every shader, upload every texture, draw ~50 frames behind the black screen, so the first seconds are smooth
     try { renderer.compile(scene, camera); } catch (e) {}
@@ -2223,12 +2235,12 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
   })();
   // --- the show ---
   await sleep(500);
-  if (!SFX.ready()) {                                   // the browser keeps sound off until a click: one tap, and the music starts together with the calendar
+  if (!SFX.ready() && !(window.__early && window.__early.clicked)) {                                   // the browser keeps sound off until a click: one tap, and the music starts together with the calendar
     $('introStart').classList.add('show');
     await new Promise(r => { const go = () => { if (window.__portrait()) return; ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => removeEventListener(ev, go)); r(); }; ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, go)); });
     $('introStart').classList.remove('show'); await sleep(700);
   }
-  bar.classList.remove('show'); SFX.song('birthday'); cal.classList.add('show'); await sleep(1500);
+  $('introStart').classList.remove('show'); load.classList.remove('show'); bar.classList.remove('show'); SFX.song('birthday'); cal.classList.add('show'); await sleep(1500);
   $('calTop').classList.add('draw'); await sleep(1700);                              // the pen circles the 18
   $('calTop').classList.add('tear'); await sleep(1100); $('calBack').classList.add('draw'); await sleep(2900);   // the sheet is torn off: 19, circled, a cake sticker
   cal.classList.remove('show'); await sleep(2000);                                   // the screen darkens for 2 s
