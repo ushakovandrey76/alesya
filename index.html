@@ -1797,7 +1797,7 @@ loader.load('./svecha.glb', g => { const c = g.scene, bb = new THREE.Box3().setF
   const grp = new THREE.Group(); grp.add(c); grp.position.set(-0.52, 0.7575, 0.2); desk.add(grp);
   const fl = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffc46b, toneMapped: false })); fl.scale.set(0.7, 1.9, 0.7); fl.position.y = 0.124; fl.visible = false; grp.add(fl);
   const L = new THREE.PointLight(0xff9a3c, 0, 2.6, 2); L.position.y = 0.2; grp.add(L);
-  const hitBox = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.2), new THREE.MeshBasicMaterial({ visible: false })); hitBox.position.y = 0.12; grp.add(hitBox);   // easy to click, lit or not
+  const hitBox = new THREE.Mesh(new THREE.BoxGeometry(TOUCH ? 0.34 : 0.2, 0.3, TOUCH ? 0.34 : 0.2), new THREE.MeshBasicMaterial({ visible: false })); hitBox.position.y = 0.12; grp.add(hitBox);   // easy to click, lit or not
   Object.assign(CANDLE, { obj: grp, flame: fl, light: L }); addInteract({ root: grp, go: () => Q.step < 6 ? Q.hint() : (Q.guess(6), ACTS.candle()) }); });
 let hovered = null;
 function setHover(it) {
@@ -1814,7 +1814,7 @@ function pick(e) {
 }
 renderer.domElement.addEventListener('pointermove', e => { if (mapOpen || MON.on) return; const r = pick(e); setHover(r && r.it || null); });
 renderer.domElement.addEventListener('pointerup', e => {
-  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5 || mapOpen || leaving || MON.on || MON.busy) return;
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > (TOUCH ? 16 : 5) || mapOpen || leaving || MON.on || MON.busy) return;
   const r = pick(e); if (!r) return;
   if (r.it) { if (mode === 'act' || mode === 'toAct') return;   /* an action is running: clicks do nothing until it ends */
     Q.last = performance.now(); r.it.go(); return; }
