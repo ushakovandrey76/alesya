@@ -1344,6 +1344,7 @@ const tweens = [];
 const tween = (dur, fn) => new Promise(r => tweens.push({ t: 0, dur, fn, r }));
 const wait = ms => tween(ms / 1000, () => {});
 let actId = 0, arrive = null, dreamyAct = false, rise = null;
+const RUN = { cur: null, busy: false };   // busy only while a scripted action is really running (some end with mode 'act' and just stand there: clicks must work then)
 const CANCEL = Symbol('cancel');
 function walkTo(x, z, direct) { return new Promise(r => { mode = 'toAct'; arrive = r; setGoal(new THREE.Vector3(x, 0, z), direct); }); }
 async function step(id, p) { const v = await p; if (id !== actId) throw CANCEL; return v; }
@@ -1386,13 +1387,13 @@ function resetProps() {
   dropFood(); fridgeSandwiches.forEach(s => s.visible = true);
   if (fridgeDoor.rotation.y > 0.01) { const f = fridgeDoor.rotation.y; tween(0.5, k => fridgeDoor.rotation.y = f * (1 - k)); }
 }
-function cancelAct() { actId++; dreamyAct = false; arrive = null; goal = null; resetProps(); if (mode === 'act' || mode === 'toAct') mode = 'free'; }
+function cancelAct() { actId++; RUN.busy = false; dreamyAct = false; arrive = null; goal = null; resetProps(); if (mode === 'act' || mode === 'toAct') mode = 'free'; }
 async function begin() {             // common start: stand up if seated, cancel what she was doing
-  cancelAct(); const id = actId;
+  cancelAct(); RUN.busy = true; const id = actId;
   if (mode === 'seated' || mode === 'entering') { await new Promise(r => standUp(r)); }
   if (id !== actId) throw CANCEL; mode = 'act'; return id;
 }
-const run = fn => fn().catch(e => { if (e !== CANCEL) console.error(e); });
+const run = fn => { const me = {}; RUN.cur = me; RUN.busy = true; return fn().catch(e => { if (e !== CANCEL) console.error(e); }).finally(() => { if (RUN.cur === me) RUN.busy = false; }); };
 const LHand = () => bone(/LeftHand$/), RHand = () => bone(/RightHand$/);
 // ---------- eating: food sits in the right palm, fingers curl round it, the arm reaches the mouth by IK, head leans in and chews
 const EAT = { w: 0, grip: 0, lean: 0, chew: 0, t: 0, food: null };
@@ -1816,7 +1817,7 @@ renderer.domElement.addEventListener('pointermove', e => { if (mapOpen || MON.on
 renderer.domElement.addEventListener('pointerup', e => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > (TOUCH ? 16 : 5) || mapOpen || leaving || MON.on || MON.busy) return;
   const r = pick(e); if (!r) return;
-  if (r.it) { if (mode === 'act' || mode === 'toAct') return;   /* an action is running: clicks do nothing until it ends */
+  if (r.it) { if (RUN.busy) return;   /* an action is running: clicks do nothing until it ends */
     Q.last = performance.now(); r.it.go(); return; }
   const p = r.hit.point.clone();
   cancelAct();
