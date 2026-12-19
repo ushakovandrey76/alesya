@@ -172,10 +172,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
 const LOAD = { busy: true }; THREE.DefaultLoadingManager.onStart = () => LOAD.busy = true; THREE.DefaultLoadingManager.onLoad = () => LOAD.busy = false;   // intro waits for every model and texture
-const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// phones and tablets get a light mode (no shadows, no antialiasing, pixel ratio 1); ?lite=1 / ?lite=0 forces it on / off
+const LITE = new URLSearchParams(location.search).has('lite') ? new URLSearchParams(location.search).get('lite') === '1' : (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
+const renderer = new THREE.WebGLRenderer({ antialias: !LITE, preserveDrawingBuffer: !LITE, powerPreference: 'high-performance' });
+renderer.setPixelRatio(LITE ? 1 : Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !LITE;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.82;
