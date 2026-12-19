@@ -117,6 +117,8 @@
   #toyRibbon { position: absolute; left: 2.5%; bottom: 4%; background: #c8452c; color: #fff4e4; font-weight: 700; font-size: min(2.2vh, 3vw); padding: .8vh 3vh; letter-spacing: .12em; box-shadow: 0 .6vh 1.2vh rgba(0,0,0,.4); clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); opacity: 0; transition: opacity 1s; z-index: 2; }
   #toyRibbon.on { opacity: 1; }
   #introLoad { position: absolute; top: auto; bottom: 5vh; left: 0; right: 0; justify-content: center; display: flex; color: #e9dcc2; font-size: min(2.4vh, 4vw); letter-spacing: .3em; font-family: Georgia, serif; }
+  #loadBar { position: absolute; left: 22%; right: 22%; bottom: 10.5vh; height: 1.1vh; border-radius: 1vh; background: rgba(233, 220, 194, .18); overflow: hidden; opacity: 0; transition: opacity .6s; display: block; }
+  #loadBar.show { opacity: 1; } #loadBar i { display: block; height: 100%; width: 0; background: #e9dcc2; border-radius: 1vh; transition: width .35s; }
   #introLoad.show { opacity: 1; animation: pulse 1.4s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: .45; } }
   #introStart { color: #e9dcc2; font-size: min(3.4vh, 6vw); letter-spacing: .25em; font-family: Georgia, serif; }
@@ -160,6 +162,7 @@
     <div id="toyPin"><div class="lbl">Сантьяго<small>Чили</small></div><div class="dot"></div></div>
   </div><div id="toyRibbon">19 ДЕКАБРЯ</div></div></div>
   <div id="introLoad">ЗАГРУЗКА…</div>
+  <b id="loadBar"><i></i></b>
   <div id="introStart">Нажми, чтобы начать</div>
 </div>
 <script type="module">
@@ -171,7 +174,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 
-const LOAD = { busy: true }; THREE.DefaultLoadingManager.onStart = () => LOAD.busy = true; THREE.DefaultLoadingManager.onLoad = () => LOAD.busy = false;   // intro waits for every model and texture
+const LOAD = { busy: true }; THREE.DefaultLoadingManager.onStart = () => LOAD.busy = true; THREE.DefaultLoadingManager.onLoad = () => LOAD.busy = false; THREE.DefaultLoadingManager.onProgress = (u, l, t) => { LOAD.p = t ? l / t : 0; };   // intro waits for every model and texture
 // phones and tablets get a light mode (no shadows, no antialiasing, pixel ratio 1); ?lite=1 / ?lite=0 forces it on / off
 const LITE = new URLSearchParams(location.search).has('lite') ? new URLSearchParams(location.search).get('lite') === '1' : (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window);
 const renderer = new THREE.WebGLRenderer({ antialias: !LITE, preserveDrawingBuffer: !LITE, powerPreference: 'high-performance' });
@@ -2171,6 +2174,13 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
   mapSetup();
   // --- every model, texture and the character are in ---
   let isReady = false;
+  const bar = $('loadBar'), barI = bar.firstChild; bar.classList.add('show');   // a real progress bar while every model and texture comes in
+  const barT = setInterval(() => { const p = isReady ? 1 : Math.min(0.95, (LOAD.p || 0) * 0.95); barI.style.width = (p * 100) + '%'; }, 200);
+  const prewarm = async () => {   // before the game appears: compile every shader, upload every texture, draw ~50 frames behind the black screen, so the first seconds are smooth
+    try { renderer.compile(scene, camera); } catch (e) {}
+    try { scene.traverse(o => { if (o.isMesh && o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'].forEach(k => m[k] && renderer.initTexture && renderer.initTexture(m[k]))); }); } catch (e) {}
+    await new Promise(r => { let n = 0; const f = () => { if (++n >= 30) r(); else requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(r, 5000); });   // 30 frames, but never longer than 5 s
+  };
   const ready = (async () => {
     await PH_READY.catch(() => {}); await Promise.all(Object.values(MDL));
     let since = 0; for (;;) { const ok = !LOAD.busy && window.__model && window.__M && CANDLE.obj; if (ok) { since = since || performance.now(); if (performance.now() - since > 900) break; } else since = 0; await sleep(100); }
@@ -2183,7 +2193,7 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
     await new Promise(r => { const go = () => { ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => removeEventListener(ev, go)); r(); }; ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, go)); });
     $('introStart').classList.remove('show'); await sleep(700);
   }
-  SFX.song('birthday'); cal.classList.add('show'); await sleep(1500);
+  bar.classList.remove('show'); SFX.song('birthday'); cal.classList.add('show'); await sleep(1500);
   $('calTop').classList.add('draw'); await sleep(1700);                              // the pen circles the 18
   $('calTop').classList.add('tear'); await sleep(1100); $('calBack').classList.add('draw'); await sleep(2900);   // the sheet is torn off: 19, circled, a cake sticker
   cal.classList.remove('show'); await sleep(2000);                                   // the screen darkens for 2 s
@@ -2194,7 +2204,7 @@ const INTRO = { on: !INTRO_OFF && !window.__noIntro };
   await Promise.race([SFX.songEnd(), sleep(9000)]);                                  // the map stays until the birthday motif ends, then it goes dark, loading, the room
   map.classList.remove('show'); await sleep(2000);                                   // darkens again for 2 s
   if (!isReady) load.classList.add('show');
-  await Promise.race([ready, sleep(60000)]); load.classList.remove('show');
+  await Promise.race([ready, sleep(60000)]); load.classList.add('show'); bar.classList.add('show'); barI.style.width = '100%'; await prewarm(); load.classList.remove('show'); clearInterval(barT); bar.classList.remove('show');
   INTRO.on = false; SFX.song('room'); el.classList.add('gone'); setTimeout(() => { el.style.display = 'none'; }, 2200);   // the game fades in
 })();
 function tick() {
