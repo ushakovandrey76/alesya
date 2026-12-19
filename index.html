@@ -1822,6 +1822,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   const r = pick(e); if (!r) return;
   if (r.it) { if (RUN.busy) return;   /* an action is running: clicks do nothing until it ends */
     Q.last = performance.now(); r.it.go(); return; }
+  if (RUN.busy) return;   /* a scene is playing: a click on the floor must not break it */
   const p = r.hit.point.clone();
   cancelAct();
   if (mode === 'seated' || mode === 'entering') standUp(() => setGoal(p)); else { mode = 'free'; spot = null; setGoal(p); }
@@ -2243,7 +2244,7 @@ function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
   camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); right.crossVectors(fwd, camera.up);
   mv.set(0, 0, 0);
-  if (!mapOpen && !leaving && !MON.on && !MON.busy && !INTRO.on) { if (keys.KeyW || keys.ArrowUp) mv.add(fwd); if (keys.KeyS || keys.ArrowDown) mv.sub(fwd);
+  if (!mapOpen && !leaving && !MON.on && !MON.busy && !INTRO.on && !RUN.busy) { if (keys.KeyW || keys.ArrowUp) mv.add(fwd); if (keys.KeyS || keys.ArrowDown) mv.sub(fwd);
     if (keys.KeyD || keys.ArrowRight) mv.add(right); if (keys.KeyA || keys.ArrowLeft) mv.sub(right); }
   const ox = player.position.x, oz = player.position.z;
   for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i]; tw.t += dt; tw.fn(Math.min(1, tw.t / tw.dur)); if (tw.t >= tw.dur) { tweens.splice(i, 1); tw.r(); } }
